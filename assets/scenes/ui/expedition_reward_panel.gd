@@ -9,7 +9,8 @@ const FAIL := Color("ff8080")
 const LEVEL_COLOR := Color("9be37a")
 ## 아이템·포켓몬 칸 크기와 그림 크기 (기준 해상도)
 const TILE := Vector2(36, 36)
-const TILE_ICON := 24   # 아이콘 파일 크기 그대로 (1:1, v0.62)
+const TILE_ICON := 24   # 아이콘 파일 크기 그대로 (1:1, v0.62). 32px 아이템 그림(v0.101)은 32 그대로 (v1.001)
+const TILE_ICON_MAX := 32
 ## 아이템·포켓몬 영역 좌우 여백
 const SIDE_PAD := 10
 const COIN_ICON := "res://assets/generated/icons/coin.png"
@@ -153,7 +154,9 @@ func _tile(t: Dictionary) -> Control:
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(2)
 	panel.add_theme_stylebox_override(&"panel", sb)
-	var icon_rect := Rect2((TILE.x - TILE_ICON) / 2.0, 1, TILE_ICON, TILE_ICON)
+	var tex_icon: Texture2D = t.get("icon")
+	var n := clampf(tex_icon.get_width(), TILE_ICON, TILE_ICON_MAX) if tex_icon else float(TILE_ICON)
+	var icon_rect := Rect2((TILE.x - n) / 2.0, 1, n, n)
 	if t.get("coin", false):
 		var coin := Coin.new()
 		coin.position = icon_rect.position
@@ -163,9 +166,10 @@ func _tile(t: Dictionary) -> Control:
 	else:
 		var tex := TextureRect.new()
 		tex.texture = t.icon
+		# expand_mode 를 size 보다 먼저: 아니면 최소 크기(32px 아이콘)에 막혀 24칸보다 커지고 오른쪽으로 쏠린다 (v1.001)
+		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.position = icon_rect.position
 		tex.size = icon_rect.size
-		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_child(tex)

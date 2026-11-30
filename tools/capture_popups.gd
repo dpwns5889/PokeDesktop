@@ -310,6 +310,8 @@ func _capture_scroll_popups() -> void:
 			items[id] = 2
 	var r := {"expedition": &"grassland_walk", "success": true, "currency": 1200, "items": items,
 		"pokemon_exp": {}, "levels": {}}
+	for p in PlayerState.pokemon.slice(-5):   # 레벨이 오른 포켓몬 칸도 함께 (원정 보상 그림 위치 확인)
+		r.levels[p.uid] = 2
 	panel._reward.show_result(r)
 	await _frames(6)
 	await _save("popup_reward")
