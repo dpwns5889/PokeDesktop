@@ -227,6 +227,7 @@ func _ready() -> void:
 		for arg in OS.get_cmdline_user_args():
 			if arg.begins_with("--open="):
 				_toggle_panel.call_deferred(StringName(arg.trim_prefix("--open=")))
+	_check_update()
 
 	var timer := Timer.new()
 	timer.wait_time = 0.5
@@ -644,6 +645,41 @@ func _set_battle_bg(top: Color, bottom: Color) -> void:
 ## 지금 버전 문자열 "v0.64" (project.godot 의 application/config/version, 기획서 문서 버전과 같게 둔다)
 static func version_text() -> String:
 	return "v" + str(ProjectSettings.get_setting("application/config/version", "?"))
+
+
+## 업데이트 알림 (기획서 6.2 v0.107): 시작할 때 GitHub 최신 Release 를 한 번 확인한다.
+## 개발 빌드는 `-- --fake-latest=v9.9` 로 받은 태그를 대신한다.
+func _check_update() -> void:
+	if OS.is_debug_build():
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--fake-latest="):
+				_show_update.call_deferred(arg.trim_prefix("--fake-latest="), "https://github.com/dpwns5889/PokeDesktop/releases")
+				return
+	if DisplayServer.get_name() == "headless":
+		return   # 테스트·헤드리스 실행에서는 네트워크를 쓰지 않는다
+	var http := HTTPRequest.new()
+	http.timeout = 10.0
+	add_child(http)
+	http.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+		http.queue_free()
+		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+			return   # 오프라인·실패면 조용히 넘어간다
+		var data: Variant = JSON.parse_string(body.get_string_from_utf8())
+		if data is Dictionary:
+			_show_update(str(data.get("tag_name", "")), str(data.get("html_url", ""))))
+	http.request(VersionCheck.LATEST_URL)
+
+
+## 받은 태그가 더 높으면 [취소][다운로드] 팝업. 다른 확인 창이 떠 있으면 닫힌 뒤에 띄운다
+func _show_update(tag: String, url: String) -> void:
+	var current := str(ProjectSettings.get_setting("application/config/version", ""))
+	if not VersionCheck.is_newer(tag, current) or not url.begins_with("https://github.com/"):
+		return   # 외부 응답이라 GitHub 주소만 연다
+	if _confirm.visible:
+		_confirm.closed.connect(_show_update.bind(tag, url), CONNECT_ONE_SHOT)
+		return
+	_confirm.ask("업데이트", "새 버전 %s이 나왔다!\n(지금 %s)" % [tag, version_text()], "다운로드",
+		func() -> void: OS.shell_open(url))
 
 
 ## 전투 칸 오른쪽 아래 구석의 흐린 버전 표시 (v0.64). 테두리 바로 안쪽, 테두리 아래에 그린다.
