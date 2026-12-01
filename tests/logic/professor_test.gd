@@ -153,3 +153,23 @@ func test_old_lock_becomes_favorite() -> void:
 	assert_bool(p.has("locked")).is_false()
 	ProfessorManager.set_favorite(uid, false)
 	assert_bool(PlayerState.find_pokemon(uid).favorite).is_false()
+
+
+## 별명 (기획서 4.7.2 v1.002): 공백 정리·10자·종 이름과 같으면 없음, 표시 이름, 세이브 왕복
+func test_nickname_rules_and_display() -> void:
+	var uid := _add(25, 10)
+	var p := PlayerState.find_pokemon(uid)
+	assert_str(UiUtil.pokemon_name(p)).is_equal("피카츄")
+	ProfessorManager.set_nickname(uid, "  번개  ")
+	assert_str(p.nickname).is_equal("번개")
+	assert_str(UiUtil.pokemon_name(p)).is_equal("번개")
+	ProfessorManager.set_nickname(uid, "가나다라마바사아자차카타")
+	assert_str(p.nickname).is_equal("가나다라마바사아자차")
+	ProfessorManager.set_nickname(uid, "피카츄")
+	assert_str(p.nickname).is_equal("")
+	ProfessorManager.set_nickname(uid, "")
+	assert_str(UiUtil.pokemon_name(p)).is_equal("피카츄")
+	# 읽을 때도 10자로 자른다
+	p.nickname = "가나다라마바사아자차카타"
+	PlayerState.load_save_dict(PlayerState.to_save_dict())
+	assert_str(PlayerState.find_pokemon(uid).nickname).is_equal("가나다라마바사아자차")

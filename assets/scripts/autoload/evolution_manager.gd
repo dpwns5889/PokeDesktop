@@ -5,17 +5,21 @@ extends Node
 ##   취소하면 evolution_cancelled = true, 다음 레벨업 때 다시 시도한다.
 ##   레벨업 없이도 보관함의 "진화하기"로 다시 요청할 수 있다(Lv100이거나 앱을 껐다 켠 경우 대비).
 ## - 진화의 돌: 보관함에서 요청 → 연출 → 확인하는 순간 돌 1개 소모 (취소하면 돌은 그대로).
-## - 원정 중인 개체는 진화하지 않는다. 원정 보상으로 레벨이 오르면 귀환 처리 뒤라 바로 진화한다.
+## - 원정 중인 개체는 진화하지 않는다. 원정 보상으로 레벨이 오르면 보상 팝업을 닫은 뒤 진화한다(hold/release, v1.002).
 ## - 진화하면 종이 바뀌고 도감에 포획으로 등록, 플레이어 경험치. 특성·성별·레벨은 유지.
 ## 화면(EvolutionOverlay)은 evolution_requested 를 받아 대기열 맨 앞을 보여주고 confirm_current / cancel_current 를 부른다.
 
 ## 대기열: [{uid, from, to, method: &"level"/&"item", item}]
 var queue: Array[Dictionary] = []
+## true 면 대기열에 쌓기만 하고 연출을 알리지 않는다 (원정 보상 팝업이 떠 있는 동안, 기획서 4.9 v1.002)
+var held := false
 
 
 func _ready() -> void:
 	EventBus.pokemon_leveled_up.connect(_on_leveled_up)
-	EventBus.game_reset.connect(func() -> void: queue.clear())
+	EventBus.game_reset.connect(func() -> void:
+		queue.clear()
+		held = false)
 
 
 # ---------------------------------------------------------------- 조건
@@ -97,6 +101,20 @@ func request_item_evolution(uid: String, item_id: StringName) -> Dictionary:
 	return {"ok": true, "reason": ""}
 
 
+# ---------------------------------------------------------------- 미루기 (v1.002)
+
+## 연출을 미룬다. 대기열에는 계속 쌓인다
+func hold() -> void:
+	held = true
+
+
+## 미룬 연출을 대기열 맨 앞부터 다시 알린다
+func release() -> void:
+	if held:
+		held = false
+		_emit_next()
+
+
 # ---------------------------------------------------------------- 확인 / 취소
 
 ## 대기열 맨 앞을 진화시킨다. 반환: {ok, reason, uid, from, to}
@@ -153,12 +171,12 @@ func _enqueue(e: Dictionary) -> void:
 	if is_queued(e.uid):
 		return
 	queue.append(e)
-	if queue.size() == 1:
+	if queue.size() == 1 and not held:
 		EventBus.evolution_requested.emit(e.uid, e.to)
 
 
 func _emit_next() -> void:
-	if not queue.is_empty():
+	if not queue.is_empty() and not held:
 		EventBus.evolution_requested.emit(queue[0].uid, queue[0].to)
 
 

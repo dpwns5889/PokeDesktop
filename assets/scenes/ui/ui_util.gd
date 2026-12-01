@@ -2,6 +2,15 @@ class_name UiUtil
 extends RefCounted
 ## 패널들이 같이 쓰는 표시 도우미: 포켓몬 아이콘, 날짜, 타입 색, 성별 색.
 
+## 개체 이름: 별명이 있으면 별명, 없으면 종 이름 (기획서 4.7.2 v1.002)
+static func pokemon_name(p: Dictionary) -> String:
+	var nick: String = p.get("nickname", "")
+	if nick != "":
+		return nick
+	var s := GameData.get_species(int(p.get("dex_id", 0)))
+	return s.name_ko if s else "?"
+
+
 const GENDER_MARK := {"male": "♂", "female": "♀", "none": ""}
 ## 툴팁 최대 폭 (기준 해상도). 창 폭 320 보다 충분히 작게 → Godot 가 창 안으로 옮길 수 있다 (v0.36)
 const TOOLTIP_MAX_WIDTH := 200.0

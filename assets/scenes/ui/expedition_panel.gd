@@ -135,6 +135,10 @@ func _build_content(box: VBoxContainer) -> void:
 	_reward = RewardPanel.new()
 	_reward.position = Vector2.ZERO
 	add_child(_reward)
+	# 보상 팝업이 사라지면(확인·패널 닫기) 미뤄 둔 진화 연출 (기획서 4.9 v1.002)
+	_reward.visibility_changed.connect(func() -> void:
+		if not _reward.is_visible_in_tree():
+			EvolutionManager.release())
 
 
 func _button(text: String, cb: Callable) -> Button:
@@ -180,7 +184,7 @@ func _refresh_list() -> void:
 		if ExpeditionManager.is_running(x.id):
 			continue
 		var unlocked := ExpeditionManager.is_unlocked(x)
-		var idx := _list.add_item("%s  %s" % [x.name_ko, _duration_text(x.duration_sec)] + ("" if unlocked else " (잠김)"))
+		var idx := _list.add_item(x.name_ko + ("" if unlocked else " (잠김)"))   # 시간은 설명 머리에만 (v1.002)
 		if not unlocked:
 			_list.set_item_custom_fg_color(idx, Color(1, 1, 1, 0.45))
 		_rows.append({"kind": "dest", "id": x.id})
@@ -256,11 +260,14 @@ func _on_action() -> void:
 	if row.is_empty():
 		return
 	if row.kind == "active":
+		EvolutionManager.hold()   # 레벨이 올라 진화해도 보상 팝업을 닫은 뒤에 (v1.002)
 		var r := ExpeditionManager.claim(row.index)
 		_last_message = "" if r.ok else r.reason
 		refresh()
 		if r.ok:
 			_reward.show_result(r)
+		else:
+			EvolutionManager.release()
 	else:
 		_target = row.id
 		_view = View.PARTY
@@ -303,7 +310,7 @@ func _refresh_party() -> void:
 	for p in avail:
 		var s := GameData.get_species(p.dex_id)
 		var trait_mark := "*" if p.get("traits", []).size() > 0 else ""
-		var idx := _party_list.add_item("%s%s Lv%d  %d%s" % ["★" if p.get("favorite", false) else "", s.name_ko if s else "?", p.level, roundi(powers[p.uid]), trait_mark],
+		var idx := _party_list.add_item("%s%s Lv%d  %d%s" % ["★" if p.get("favorite", false) else "", UiUtil.pokemon_name(p), p.level, roundi(powers[p.uid]), trait_mark],
 			UiUtil.individual_icon(p) if s else null)
 		_party_uids.append(p.uid)
 		if keep.has(p.uid):

@@ -41,7 +41,7 @@ texture = ExtResource("2_bn")
 texture_margin_left = 3.0
 texture_margin_top = 3.0
 texture_margin_right = 3.0
-texture_margin_bottom = 10.0
+texture_margin_bottom = 3.0
 
 [sub_resource type="StyleBoxTexture" id="Btn_hover"]
 content_margin_left = 6.0
@@ -52,7 +52,7 @@ texture = ExtResource("3_bh")
 texture_margin_left = 3.0
 texture_margin_top = 3.0
 texture_margin_right = 3.0
-texture_margin_bottom = 10.0
+texture_margin_bottom = 3.0
 
 [sub_resource type="StyleBoxTexture" id="Btn_pressed"]
 content_margin_left = 6.0
@@ -63,7 +63,7 @@ texture = ExtResource("4_bp")
 texture_margin_left = 3.0
 texture_margin_top = 3.0
 texture_margin_right = 3.0
-texture_margin_bottom = 10.0
+texture_margin_bottom = 3.0
 
 [sub_resource type="StyleBoxTexture" id="Btn_disabled"]
 content_margin_left = 6.0
@@ -74,7 +74,7 @@ texture = ExtResource("5_bd")
 texture_margin_left = 3.0
 texture_margin_top = 3.0
 texture_margin_right = 3.0
-texture_margin_bottom = 10.0
+texture_margin_bottom = 3.0
 
 [sub_resource type="StyleBoxEmpty" id="Empty"]
 

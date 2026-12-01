@@ -38,7 +38,7 @@ func _ready() -> void:
 	super()
 	PlayerState.changed.connect(_refresh_if_visible)
 	# 판매 화면에서 귀중품이 있을 때만 (v0.84)
-	_sell_all = add_header_button("귀중품 모두 팔기", _on_sell_all)
+	_sell_all = add_header_button("귀중품 모두 팔기", ask_sell_all_valuables)
 	_sell_all.visible = false
 
 
@@ -265,18 +265,3 @@ func _on_order() -> void:
 ## 보관함 확장 그림 (없으면 null — 그림 없이 글자만)
 static func _storage_icon() -> Texture2D:
 	return load(STORAGE_ICON) if ResourceLoader.exists(STORAGE_ICON) else null
-
-
-## 귀중품 모두 팔기: 무엇을 얼마에 파는지 확인 창 → 판다 (v0.84)
-func _on_sell_all() -> void:
-	var v := ShopManager.valuables()
-	if v.items.is_empty():
-		return
-	var parts: PackedStringArray = []
-	for id in v.items:
-		parts.append("%s %d" % [GameData.get_item(id).name_ko, v.items[id]])
-	confirm_requested.emit("귀중품 모두 팔기", "%s\n모두 팔아 %s을 받는다." % [", ".join(parts), ShopManager.format_money(v.total)], "팔기",
-		func() -> void:
-			if ShopManager.sell_all_valuables().ok:
-				AudioManager.play(&"buy_item")
-			refresh())

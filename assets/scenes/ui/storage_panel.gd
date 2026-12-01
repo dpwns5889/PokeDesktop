@@ -2,6 +2,7 @@ extends OverlayPanel
 ## 보관함 패널. (기획서 4.7, 6.2)
 ## 왼쪽: 보유 포켓몬 목록(정렬, 아래까지 스크롤) / 오른쪽: 고른 포켓몬의 정보
 ## 오른쪽 — 위: 전투 모습(64×64) + 옆에 이름·성별 / 레벨 / 타입, 오른쪽 위 끝에 2배 크기 즐겨찾기 별 (v0.55, 별 v0.71·위치 v0.72)
+##   별 아래 연필 버튼 = 별명 바꾸기 (v1.002): 이름 자리가 입력칸, Enter·연필 다시 누름·다른 포켓몬·패널 닫기 = 저장, Esc = 취소
 ##   아래: 상태(원정 중·색이 다른·엔트리), 경험치, 능력치(개체치 표시: 최대 ★★, 높음 ★, 낮음 = 하늘색 값, v0.55), 특성 상자
 ## 오른쪽 아래 버튼(M8): 경험사탕 S·M(왼쪽 클릭 1개, 오른쪽 클릭 = 다음 레벨까지), 박사에게 보내기
 ## 제목 줄 "중복 보내기": 종마다 가장 좋은 1마리를 남기고 나머지를 박사에게 (즐겨찾기·원정 중·특성 있는 개체 제외)
@@ -47,6 +48,9 @@ var _sprite: TextureRect
 var _level: Label
 ## 즐겨찾기 별 버튼 (v0.71, v0.72부터 정보 칸 오른쪽 위·2배 크기). 켜면 금색, 끄면 흐린 회색
 var _fav: Button
+## 별명 연필 버튼과 입력칸 (v1.002)
+var _pen: IconButton
+var _nick_edit: LineEdit
 var _types: HBoxContainer
 var _status: HFlowContainer
 var _exp_bar: ProgressBar
@@ -85,6 +89,9 @@ func _ready() -> void:
 	EventBus.pokemon_evolved.connect(func(_u: String, _f: int, _t: int) -> void: _refresh_if_visible())
 	EventBus.evolution_cancelled.connect(func(_u: String) -> void: _refresh_if_visible())
 	PlayerState.changed.connect(_refresh_if_visible)
+	visibility_changed.connect(func() -> void:
+		if not visible:
+			_end_nickname_edit(true))
 
 
 func _build_content(box: VBoxContainer) -> void:
@@ -183,8 +190,18 @@ func _build_content(box: VBoxContainer) -> void:
 	side.add_theme_constant_override(&"separation", 1)
 	head.add_child(side)
 	_name = UiUtil.rich_label()
-	_name.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_name.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY   # 긴 별명(10자)은 글자 단위로 2줄 (v1.002)
 	side.add_child(_name)
+	_nick_edit = LineEdit.new()
+	_nick_edit.max_length = PlayerState.NICKNAME_MAX
+	_nick_edit.visible = false
+	_nick_edit.text_submitted.connect(func(_t: String) -> void: _end_nickname_edit(true))
+	_nick_edit.focus_exited.connect(_end_nickname_edit.bind(true))
+	_nick_edit.gui_input.connect(func(e: InputEvent) -> void:
+		if e.is_action_pressed(&"ui_cancel"):
+			_nick_edit.accept_event()
+			_end_nickname_edit(false))
+	side.add_child(_nick_edit)
 	# 즐겨찾기 별: 정보 칸 오른쪽 위에 붙여 2배 크기로 (v0.72). 이름 줄 밖이라 레벨·타입 줄을 밀지 않는다
 	_fav = Button.new()
 	_fav.text = "★"
@@ -198,7 +215,18 @@ func _build_content(box: VBoxContainer) -> void:
 	for st in [&"normal", &"hover", &"pressed", &"focus"]:
 		_fav.add_theme_stylebox_override(st, empty)
 	_fav.pressed.connect(_on_favorite)
-	head.add_child(_fav)
+	_pen = IconButton.new(IconButton.Kind.PEN)
+	_pen.tint = FILTER_OFF_COLOR   # 흰 버튼 위 진회색 (필터 깔때기와 같음)
+	_pen.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_pen.pressed.connect(_on_pen)
+	# 별 아래에 연필 (v1.002): 옆에 두면 이름 줄이 좁아진다
+	var marks := VBoxContainer.new()
+	marks.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	marks.add_theme_constant_override(&"separation", 0)
+	marks.add_child(_fav)
+	marks.add_child(_pen)
+	_pen.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	head.add_child(marks)
 	_level = Label.new()
 	side.add_child(_level)
 	_types = HBoxContainer.new()
@@ -273,7 +301,7 @@ func refresh() -> void:
 	var keep := -1
 	for p in items:
 		var s := GameData.get_species(p.dex_id)
-		var label := s.name_ko if s else "No.%d" % p.dex_id
+		var label := UiUtil.pokemon_name(p)
 		var fav: bool = p.get("favorite", false)
 		var idx := _list.add_item("%s%s Lv%d" % ["★" if fav else "", label, p.level])
 		if s:
@@ -296,6 +324,7 @@ func refresh() -> void:
 
 
 func _on_selected(index: int) -> void:
+	_end_nickname_edit(true)   # 다른 포켓몬을 고르면 입력 중인 별명은 저장 (v1.002)
 	_selected_uid = _uids[index]
 	_picker_open = false
 	_filter_button.button_pressed = false   # 필터를 보다가 포켓몬을 고르면 정보로
@@ -315,7 +344,7 @@ func _show_info(p: Dictionary) -> void:
 	var s := GameData.get_species(p.dex_id)
 	# 성별: 수컷 파랑, 암컷 분홍, 무성은 표시하지 않음
 	var g := UiUtil.gender_bbcode(p.gender)
-	_name.text = "%s%s" % [s.name_ko if s else "?", (" " + g) if g != "" else ""]
+	_name.text = "%s%s" % [UiUtil.pokemon_name(p), (" " + g) if g != "" else ""]
 	_level.text = "Lv%d" % p.level
 	_update_favorite(p)
 	_sprite.texture = battle_portrait(s, p.gender == "female", p.get("shiny", false))
@@ -507,7 +536,7 @@ func _on_send() -> void:
 		odds_parts.append("%s %d%%" % [GameData.get_trait(tid).name_ko, roundi(odds[tid] * 100.0)])
 	var odds_line := ("\n특성 캡슐을 얻을 수도 있다: %s" % ", ".join(odds_parts)) if not odds.is_empty() else ""
 	confirm_requested.emit("박사에게 보내기",
-		"%s Lv%d을(를) 박사에게 보낼까요?\n받는 것: %s%s\n되돌릴 수 없습니다." % [s.name_ko if s else "?", p.level, _candy_text(c), odds_line],
+		"%s Lv%d을(를) 박사에게 보낼까요?\n받는 것: %s%s\n되돌릴 수 없습니다." % [UiUtil.pokemon_name(p), p.level, _candy_text(c), odds_line],
 		"보내기", func() -> void:
 			var r := ProfessorManager.transfer([uid])
 			_selected_uid = ""
@@ -535,6 +564,33 @@ func _on_bulk_transfer() -> void:
 				_selected_uid = ""
 			refresh()
 			_show_message(("%d마리를 보냈다! " % r.count + _candy_text(r.rewards)) if r.ok else r.reason))
+
+
+## 연필 버튼: 이름 자리를 입력칸으로 (다시 누르면 저장, v1.002)
+func _on_pen() -> void:
+	if _nick_edit.visible:
+		_end_nickname_edit(true)
+		return
+	var p := PlayerState.find_pokemon(_selected_uid)
+	if p.is_empty():
+		return
+	var s := GameData.get_species(p.dex_id)
+	_nick_edit.placeholder_text = s.name_ko if s else ""
+	_nick_edit.text = UiUtil.pokemon_name(p)
+	_name.hide()
+	_nick_edit.show()
+	_nick_edit.grab_focus()
+	_nick_edit.select_all()
+
+
+## 입력칸을 닫는다. save = true 면 별명 저장 (먼저 숨겨서 focus_exited 로 다시 불려도 한 번만)
+func _end_nickname_edit(save: bool) -> void:
+	if _nick_edit == null or not _nick_edit.visible:
+		return
+	_nick_edit.hide()
+	_name.show()
+	if save:
+		ProfessorManager.set_nickname(_selected_uid, _nick_edit.text)
 
 
 func _on_favorite() -> void:

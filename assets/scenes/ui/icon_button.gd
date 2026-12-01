@@ -1,9 +1,9 @@
 class_name IconButton
 extends Button
-## 글자 대신 도형을 그리는 작은 버튼 (위 버튼 줄의 설정 톱니바퀴, 종료 X, 보관함 필터 깔때기 v0.77).
+## 글자 대신 도형을 그리는 작은 버튼 (위 버튼 줄의 설정 톱니바퀴, 종료 X, 보관함 필터 깔때기 v0.77, 별명 연필 v1.002).
 ## 폰트에 없는 기호를 쓰지 않으려고 직접 그린다.
 
-enum Kind { GEAR, CLOSE, FILTER }
+enum Kind { GEAR, CLOSE, FILTER, PEN }
 
 const SIZE := Vector2(18, 16)
 const COLOR := Color(0.92, 0.94, 1.0)
@@ -21,13 +21,13 @@ func _init(k: Kind = Kind.GEAR) -> void:
 	kind = k
 	custom_minimum_size = SIZE
 	focus_mode = Control.FOCUS_NONE
-	tooltip_text = ["설정", "종료", "필터"][k]
+	tooltip_text = ["설정", "종료", "필터", "이름 바꾸기"][k]
 
 
 func _draw() -> void:
 	var c := size / 2.0
 	# 위 버튼 줄은 눌리면 금색 바탕이라 어두운 도형. 보관함 필터는 어두운 바탕이라 늘 tint
-	var color := COLOR_PRESSED if button_pressed and kind != Kind.FILTER else tint
+	var color := COLOR_PRESSED if button_pressed and kind < Kind.FILTER else tint
 	match kind:
 		Kind.GEAR:
 			# 톱니 8개 + 바깥 원 + 가운데 구멍
@@ -53,3 +53,9 @@ func _draw() -> void:
 			var pts := PackedVector2Array([c + Vector2(-6, -5), c + Vector2(6, -5), c + Vector2(1, 1),
 				c + Vector2(1, 6), c + Vector2(-1, 5), c + Vector2(-1, 1)])
 			draw_colored_polygon(pts, color)
+		Kind.PEN:
+			# 왼쪽 아래가 촉인 대각선 볼펜: 몸통(사각형) + 촉(삼각형)
+			var d := Vector2(1, -1).normalized()
+			var w := Vector2(1, 1).normalized() * 2.0
+			draw_colored_polygon(PackedVector2Array([c - d * 2.5 + w, c + d * 7 + w, c + d * 7 - w, c - d * 2.5 - w]), color)
+			draw_colored_polygon(PackedVector2Array([c - d * 3.5 + w, c - d * 3.5 - w, c - d * 7.5]), color)

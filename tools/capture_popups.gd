@@ -15,6 +15,9 @@ extends Node
 ##   items    32px 아이템 아이콘: 가방·상점(구매)·원정 보상 팝업·파티 빈 자리 (v0.101)
 ##   panels   모든 패널을 차례로 + 보관함 필터(일부 켬) — UI 스킨 확인용 (panel_<id>.png)
 ##   popups   스크롤이 생기는 원정 편성(자동 선택)·원정 보상(칸 많이) — 포획 정보는 caughtbig 로
+##   nickname 보관함 별명 (v1.002): 별명이 붙은 모습·연필로 입력칸을 연 모습·파티 목록 + 가방 귀중품 모두 팔기 확인 창
+##   nicktype 별명 입력칸을 열어 두고 12초 동안 입력칸 글자를 출력 (밖에서 한글 키 입력을 보내 IME 확인)
+##   update   업데이트 알림 팝업 (v0.107, 받은 태그 v9.9)
 ##   shopui   상점 모드 드롭다운을 연 모습(라디오·목록 바탕)과 수량 칸 + 설정 슬라이더 (UI 스킨)
 ## 결과: tools/previews/capture_<이름>.png (기준 해상도 그대로, 저작권 스프라이트가 들어 있어 git 제외)
 ## 세이브: 읽기만 하고 쓰기는 user://capture_saves 로 돌려서 실제 save.json 은 바뀌지 않는다.
@@ -59,6 +62,14 @@ func _ready() -> void:
 				await _capture_shop_ui()
 			"popups":
 				await _capture_scroll_popups()
+			"nickname":
+				await _capture_nickname()
+			"nicktype":
+				await _capture_nick_typing()
+			"update":
+				_main._confirm.hide()
+				_main._show_update("v9.9", "https://github.com/dpwns5889/PokeDesktop/releases")
+				await _save("update_notice")
 			"expedition":
 				await _capture_expedition(&"snow_climb", "expedition_snow")
 				await _capture_expedition(&"grassland_walk", "expedition_grass")
@@ -368,3 +379,55 @@ func _capture_icons() -> void:
 	await _save("icons_main")
 	_main._toggle_panel(&"party")
 	await _save("icons_party")
+
+
+## 별명 (v1.002): 보관함에서 별명이 붙은 모습 → 연필로 입력칸 → 파티 목록, 가방 귀중품 모두 팔기 확인 창
+func _capture_nickname() -> void:
+	var p := PlayerState.add_caught({&"dex_id": 133, &"level": 20, &"gender": &"male", &"region": &"grassland"})
+	PlayerState.add_entry(String(p.uid))
+	ProfessorManager.set_nickname(p.uid, "가나다라마바사아자차")
+	for id in [&"pearl", &"nugget", &"fire_stone"]:
+		PlayerState.add_item(id, 2)
+	await _frames(30)
+	_main._caught.close_panel()
+	await _frames(4)
+	_main._confirm.hide()
+	_main._toggle_panel(&"storage")
+	await _frames(6)
+	var panel = _main._panels[&"storage"]
+	var idx: int = panel._uids.find(p.uid)
+	panel._list.select(idx)
+	panel._on_selected(idx)
+	await _save("nickname_storage")
+	panel._on_pen()
+	await _save("nickname_edit")
+	panel._end_nickname_edit(false)
+	_main._toggle_panel(&"storage")
+	_main._toggle_panel(&"party")
+	await _save("nickname_party")
+	_main._toggle_panel(&"party")
+	_main._toggle_panel(&"bag")
+	await _save("bag_sell_all")
+	_main._panels[&"bag"].ask_sell_all_valuables()
+	await _frames(8)
+	await _save("bag_sell_all_confirm")
+
+
+## 별명 입력칸에 실제 키 입력(IME)을 받는 확인용: 입력칸을 열고 1초마다 글자·조합 중 글자를 출력
+func _capture_nick_typing() -> void:
+	var p := PlayerState.add_caught({&"dex_id": 133, &"level": 20, &"gender": &"male", &"region": &"grassland"})
+	await _frames(30)
+	_main._caught.close_panel()
+	_main._confirm.hide()
+	_main._toggle_panel(&"storage")
+	await _frames(6)
+	var panel = _main._panels[&"storage"]
+	var idx: int = panel._uids.find(p.uid)
+	panel._list.select(idx)
+	panel._on_selected(idx)
+	panel._on_pen()
+	print("READY")
+	for i in 12:
+		await get_tree().create_timer(1.0).timeout
+		print("TEXT[%s] visible=%s focus=%s ime=%s" % [panel._nick_edit.text, panel._nick_edit.visible, panel._nick_edit.has_focus(), DisplayServer.ime_get_text()])
+	await _save("nicktype")

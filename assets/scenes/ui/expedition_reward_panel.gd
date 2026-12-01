@@ -17,7 +17,6 @@ const COIN_ICON := "res://assets/generated/icons/coin.png"
 
 var _result: Label
 var _item_tiles: HFlowContainer
-var _exp_label: Label
 var _none_label: Label
 var _mon_tiles: HFlowContainer
 var _ok: Button
@@ -55,8 +54,7 @@ func _build_content(box: VBoxContainer) -> void:
 	_item_tiles = _flow()
 	inner.add_child(_item_tiles)
 	inner.add_child(HSeparator.new())
-	_exp_label = _section_label("")
-	inner.add_child(_exp_label)
+	inner.add_child(_section_label("획득한 경험치"))   # v1.002: 숫자 없이 제목만
 	_none_label = Label.new()
 	_none_label.text = "레벨이 오른 포켓몬은 없다"
 	_none_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -102,8 +100,6 @@ func show_result(r: Dictionary) -> void:
 	_clear(_item_tiles)
 	for t in item_tiles(r):
 		_item_tiles.add_child(_tile(t))
-	var exp_map: Dictionary = r.get("pokemon_exp", {})
-	_exp_label.text = "포켓몬  경험치 +%d" % (exp_map.values().max() if exp_map.size() > 0 else 0)
 	_clear(_mon_tiles)
 	var mons := pokemon_tiles(r)
 	for t in mons:
@@ -139,7 +135,7 @@ static func pokemon_tiles(r: Dictionary) -> Array[Dictionary]:
 		var gained := int(levels[uid])
 		out.append({"icon": UiUtil.individual_icon(p) if s else null,
 			"amount": "+%d" % gained, "color": LEVEL_COLOR,
-			"tip": "%s  Lv%d → Lv%d" % [s.name_ko if s else "?", to - gained, to]})
+			"tip": "%s  Lv%d → Lv%d" % [UiUtil.pokemon_name(p), to - gained, to]})
 	return out
 
 

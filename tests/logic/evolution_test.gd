@@ -11,6 +11,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	EvolutionManager.held = false
 	EvolutionManager.queue.clear()
 	PlayerState.load_save_dict(_snapshot)
 
@@ -172,3 +173,19 @@ func test_every_gen1_evolution_path_works() -> void:
 			assert_int(p.dex_id).is_equal(e.to)
 			done += 1
 	assert_int(done).is_greater(70)
+
+
+## 원정 보상 팝업 동안 미루기 (v1.002): hold 중에는 쌓기만, release 하면 맨 앞부터 알린다
+func test_hold_delays_request_until_release() -> void:
+	var p := _add(1, 15)
+	var requested := []
+	var cb := func(uid: String, to: int) -> void: requested.append([uid, to])
+	EventBus.evolution_requested.connect(cb)
+	EvolutionManager.hold()
+	_level_to(p, 16)
+	assert_array(requested).is_empty()
+	assert_int(EvolutionManager.queue.size()).is_equal(1)
+	EvolutionManager.release()
+	EvolutionManager.release()   # 두 번 불러도 한 번만 알린다
+	EventBus.evolution_requested.disconnect(cb)
+	assert_array(requested).contains_exactly([[p.uid, 2]])

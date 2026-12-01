@@ -102,6 +102,21 @@ func add_header_button(text: String, cb: Callable) -> Button:
 	return b
 
 
+## 귀중품 모두 팔기: 무엇을 얼마에 파는지 확인 창 → 판다 (기획서 6.2, 상점 v0.84·가방 v1.002)
+func ask_sell_all_valuables() -> void:
+	var v := ShopManager.valuables()
+	if v.items.is_empty():
+		return
+	var parts: PackedStringArray = []
+	for id in v.items:
+		parts.append("%s %d" % [GameData.get_item(id).name_ko, v.items[id]])
+	confirm_requested.emit("귀중품 모두 팔기", "%s\n모두 팔아 %s을 받는다." % [", ".join(parts), ShopManager.format_money(v.total)], "팔기",
+		func() -> void:
+			if ShopManager.sell_all_valuables().ok:
+				AudioManager.play(&"buy_item")
+			refresh())
+
+
 ## 하위 클래스에서 구현
 func _panel_title() -> String:
 	return ""

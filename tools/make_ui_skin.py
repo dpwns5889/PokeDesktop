@@ -22,7 +22,7 @@ BLUE = (74, 115, 231)         # 가방 메뉴 CANCEL 버튼
 BLUE_LIGHT = (99, 140, 255)
 
 W, H = 12, 20
-GRAY_FROM = 11   # 이 줄부터 회색 (아래 9줄, 9-slice 아래 여백 안이라 늘어나지 않음)
+GRAY_FROM = 11   # 이 줄부터 회색 (9-slice 가운데가 두 단 경계까지 늘어나 높은 버튼도 회색이 가운데부터, v1.002)
 
 
 def inside(x: int, y: int, w: int, h: int) -> bool:

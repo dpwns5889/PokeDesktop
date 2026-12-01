@@ -17,6 +17,8 @@ var _name: Label
 var _category: Label
 var _desc: Label
 var _action: Button
+## 제목 줄 "귀중품 모두 팔기" (v1.002)
+var _sell_all: Button
 var _type_pick: OptionButton
 var _type_ids: Array[StringName] = []
 
@@ -28,6 +30,9 @@ func _panel_title() -> String:
 func _ready() -> void:
 	super()
 	PlayerState.changed.connect(_refresh_if_visible)
+	# 귀중품이 있을 때만 (v1.002, 상점 판매 화면과 같은 확인 창)
+	_sell_all = add_header_button("귀중품 모두 팔기", ask_sell_all_valuables)
+	_sell_all.visible = false
 
 
 func _build_content(box: VBoxContainer) -> void:
@@ -83,6 +88,8 @@ func _build_content(box: VBoxContainer) -> void:
 
 
 func refresh() -> void:
+	if _sell_all:
+		_sell_all.visible = not ShopManager.valuables().items.is_empty()
 	var keep := _selected_id()
 	_money.text = "소지금 %s" % ShopManager.format_money(PlayerState.currency)
 	_list.clear()

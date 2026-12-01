@@ -1140,7 +1140,7 @@ func _refresh_entry_widgets() -> void:
 			frames.append(UiUtil.pokemon_icon(s))
 		icon.set_meta(&"frames", frames)
 		icon.texture = frames[_entry_anim_frame % frames.size()] if not frames.is_empty() else null
-		icon.tooltip_text = "%s Lv%d (엔트리)" % [s.name_ko if s else "?", p.level]
+		icon.tooltip_text = "%s Lv%d (엔트리)" % [UiUtil.pokemon_name(p), p.level]
 		icon.mouse_filter = Control.MOUSE_FILTER_STOP
 		icon.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		icon.gui_input.connect(_on_entry_icon_input)

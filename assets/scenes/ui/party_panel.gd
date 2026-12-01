@@ -132,7 +132,7 @@ func _add_row(list: ItemList, p: Dictionary) -> void:
 	var s := GameData.get_species(p.dex_id)
 	# 전투 특성(엔트리일 때 발동)이 있으면 * 표시, 마우스를 올리면 특성 이름 (기획서 4.6)
 	var battle := ExpeditionLogic.traits_of(p.get("traits", []), &"battle")
-	var idx := list.add_item("%s%s Lv%d%s" % ["★" if p.get("favorite", false) else "", s.name_ko if s else "?", p.level, " *" if not battle.is_empty() else ""])
+	var idx := list.add_item("%s%s Lv%d%s" % ["★" if p.get("favorite", false) else "", UiUtil.pokemon_name(p), p.level, " *" if not battle.is_empty() else ""])
 	if not battle.is_empty():
 		list.set_item_tooltip(idx, "전투 특성: " + ", ".join(battle.map(func(t: TraitData) -> String: return t.name_ko)))
 	if s:

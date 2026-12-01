@@ -112,6 +112,19 @@ func set_favorite(uid: String, favorite: bool) -> void:
 	PlayerState.changed.emit()
 
 
+## 별명 (기획서 4.7.2 v1.002): 앞뒤 공백을 지우고 최대 10자. 비우거나 종 이름과 같으면 별명 없음("")
+func set_nickname(uid: String, text: String) -> void:
+	var p := PlayerState.find_pokemon(uid)
+	if p.is_empty():
+		return
+	var n := text.strip_edges().left(PlayerState.NICKNAME_MAX)
+	var s := GameData.get_species(p.dex_id)
+	if s and n == s.name_ko:
+		n = ""
+	p.nickname = n
+	PlayerState.changed.emit()
+
+
 # ---------------------------------------------------------------- 경험사탕
 
 ## 사탕 count 개 사용. 반환: {ok, reason, used, levels}

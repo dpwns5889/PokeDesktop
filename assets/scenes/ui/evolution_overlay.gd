@@ -83,7 +83,7 @@ func _show_current() -> void:
 	var female: bool = p.get("gender", "") == "female"
 	_from_frames = PokemonSprites.make_frames(from, female, p.get("shiny", false))
 	_to_frames = PokemonSprites.make_frames(to, female, p.get("shiny", false))
-	_from_name = from.name_ko
+	_from_name = UiUtil.pokemon_name(p)   # 별명이 있으면 별명 (v1.002)
 	_to_name = to.name_ko
 	_sprite.sprite_frames = _from_frames
 	_sprite.modulate = Color.WHITE

@@ -4,6 +4,8 @@ extends Node
 
 const MAX_PLAYER_LEVEL := Formulas.MAX_PLAYER_LEVEL
 const BASE_STORAGE_CAPACITY := 100
+## 별명 최대 글자 수 (기획서 4.7.2 v1.002)
+const NICKNAME_MAX := 10
 const INFINITE_BALL := &"poke_ball"
 const DEFAULT_REGION := &"grassland"
 ## 새 게임 시작 자금 (원). 첫 원정 전에도 상점을 써 볼 수 있게. (기획서 4.12, M10에서 조정)
@@ -597,6 +599,7 @@ func load_save_dict(d: Dictionary) -> void:
 		inst["traits"] = _known_traits(inst.get("traits", []))
 		inst["ivs"] = _valid_ivs(inst.get("ivs"))
 		inst["favorite"] = bool(inst.get("favorite", false))
+		inst["nickname"] = str(inst.get("nickname", "")).strip_edges().left(NICKNAME_MAX)
 		pokemon.append(inst)
 
 	for k in d.get("inventory", {}):

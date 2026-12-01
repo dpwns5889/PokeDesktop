@@ -40,7 +40,6 @@ func test_popup_shows_item_and_pokemon_tiles_and_closes_on_ok() -> void:
 	assert_object(items[1].icon).is_not_null()
 	assert_int(p._item_tiles.get_child_count()).is_equal(2)
 	# 포켓몬 칸: 레벨이 오른 피카츄만
-	assert_str(p._exp_label.text).contains("경험치 +300")
 	var mons := RewardPanel.pokemon_tiles(_result({inst.uid: 2}, {}))
 	assert_int(mons.size()).is_equal(1)
 	assert_str(mons[0].amount).is_equal("+2")
